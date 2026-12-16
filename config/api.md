@@ -68,6 +68,7 @@ An error reply is a JSON object whose `error` says what went wrong.
 | POST | [`/api/account/two-factor/confirm`](#post-apiaccounttwo-factorconfirm) | Turn two-factor on | browser session only, anyone signed in |
 | POST | [`/api/account/two-factor/disable`](#post-apiaccounttwo-factordisable) | Turn two-factor off | browser session only, anyone signed in |
 | POST | [`/api/account/two-factor/start`](#post-apiaccounttwo-factorstart) | Begin two-factor setup | browser session only, anyone signed in |
+| POST | [`/api/account/units`](#post-apiaccountunits) | Choose your units | browser session or API key, anyone signed in |
 | GET | [`/api/account/view-links`](#get-apiaccountview-links) | Your view links | browser session only, anyone signed in |
 | POST | [`/api/account/view-links`](#post-apiaccountview-links) | Make a view link to your account | browser session only, anyone signed in |
 | POST | [`/api/account/view-links/{link_id}/revoke`](#post-apiaccountview-linkslink_idrevoke) | Stop one of your view links | browser session only, anyone signed in |
@@ -199,7 +200,7 @@ Saves the search provider and distance your searches start with.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `distance` | integer | yes | one of `50`, `100`, `200`, `300`, `500`, `2000` | In meters. |
+| `distance` | integer | yes | 10 to 10000 | In meters. |
 | `provider` | string | yes | one of `google`, `tomtom`, `mapbox`, `serpapi`, `osm`, `downloaded` |  |
 
 **Reply 200**: Success
@@ -207,10 +208,11 @@ Saves the search provider and distance your searches start with.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
-| `distances` | array of integer | yes |  |  |
+| `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
 | `max_landmarks` | integer | yes |  |  |
 | `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
 | `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
+| `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |
 
 ### GET /api/account/provider-keys
 
@@ -575,6 +577,36 @@ Begin two-factor setup
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `secret` | string | yes |  |  |
+
+### POST /api/account/units
+
+Choose your units
+
+Saves the units distances are shown to you in. The API itself always takes and gives meters.
+
+|  |  |
+|---|---|
+| Who may call | browser session or API key, anyone signed in |
+| MCP tool | [`set_units`](mcp.md#set_units) |
+| Errors | 400, 401, 403, 429, 503 |
+
+**Request body**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
+| `units` | string | yes | one of `metric`, `standard` | metric is meters and kilometers; standard is feet and miles. |
+
+**Reply 200**: Success
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
+| `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
+| `max_landmarks` | integer | yes |  |  |
+| `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
+| `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
+| `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |
 
 ### GET /api/account/view-links
 
@@ -5128,7 +5160,7 @@ The disk, and each instance's share
 
 Search providers and your choice
 
-Every search provider, which of them you can use, and the provider and distance your searches start with.
+Every search provider, which of them you can use, the provider and distance your searches start with, and your units.
 
 |  |  |
 |---|---|
@@ -5141,10 +5173,11 @@ Every search provider, which of them you can use, and the provider and distance 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
-| `distances` | array of integer | yes |  |  |
+| `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
 | `max_landmarks` | integer | yes |  |  |
 | `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
 | `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
+| `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |
 
 ### POST /api/places/search
 
@@ -5164,7 +5197,7 @@ Looks up each landmark in the area with one search provider, then finds the spot
 |---|---|---|---|---|
 | `area` | string | no | at most 200 characters | Where to look: "Dayton, OH", an address, or "lat, lon". Leave it out when giving lat and lon. |
 | `csrf_token` | string | no |  | From GET /api/me. Browser sessions only. |
-| `distance` | integer or null | no | one of `50`, `100`, `200`, `300`, `500`, `2000` | The farthest apart any two landmarks may be, in meters. Left out, your saved one. |
+| `distance` | integer or null | no | 10 to 10000 | The farthest apart any two landmarks may be, in meters. Left out, your saved one. |
 | `landmarks` | array of string | yes |  | What you can see, each a name or a kind of place: "Walgreens", "coffee shop". |
 | `lat` | number or null | no | -90 to 90 | With lon: look within about 5 km of this point instead of in area. |
 | `lon` | number or null | no | -180 to 180 |  |
@@ -5255,6 +5288,13 @@ The shapes the routes above refer to by name.
 | `reply` | object | no |  | When it worked: the route's own reply, if it has one. |
 | `request_id` | string | no |  | On a 5xx: the reference that finds this failure in the log. |
 | `status` | integer | no |  | When it failed: the status the route would have answered. |
+
+### DistanceChoices
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `metric` | array of integer | yes |  | Round numbers of meters and kilometers. |
+| `standard` | array of integer | yes |  | Round numbers of feet and miles, to the nearest meter. |
 
 ### Error
 

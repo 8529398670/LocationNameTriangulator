@@ -2813,7 +2813,7 @@
         "readOnlyHint": true,
         "title": "Search providers and your choice"
       },
-      "description": "Every search provider, which of them you can use, and the provider and distance your searches start with.",
+      "description": "Every search provider, which of them you can use, the provider and distance your searches start with, and your units.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -2966,14 +2966,8 @@
           },
           "distance": {
             "description": "The farthest apart any two landmarks may be, in meters. Left out, your saved one.",
-            "enum": [
-              50,
-              100,
-              200,
-              300,
-              500,
-              2000
-            ],
+            "maximum": 10000,
+            "minimum": 10,
             "type": [
               "integer",
               "null"
@@ -3046,14 +3040,8 @@
         "properties": {
           "distance": {
             "description": "In meters.",
-            "enum": [
-              50,
-              100,
-              200,
-              300,
-              500,
-              2000
-            ],
+            "maximum": 10000,
+            "minimum": 10,
             "type": "integer"
           },
           "provider": {
@@ -3346,6 +3334,36 @@
       "name": "set_themes",
       "route": "POST /api/account/themes",
       "title": "Replace your own themes"
+    },
+    {
+      "adminOnly": false,
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Choose your units"
+      },
+      "description": "Saves the units distances are shown to you in. The API itself always takes and gives meters.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "units": {
+            "description": "metric is meters and kilometers; standard is feet and miles.",
+            "enum": [
+              "metric",
+              "standard"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "units"
+        ],
+        "type": "object"
+      },
+      "name": "set_units",
+      "route": "POST /api/account/units",
+      "title": "Choose your units"
     },
     {
       "adminOnly": false,

@@ -84,6 +84,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`set_shortcuts`](#set_shortcuts) | [`POST /api/account/shortcuts`](api.md#post-apiaccountshortcuts) | any key | Change your keyboard shortcuts |
 | [`set_theme`](#set_theme) | [`POST /api/account/theme`](api.md#post-apiaccounttheme) | any key | Pick your theme |
 | [`set_themes`](#set_themes) | [`POST /api/account/themes`](api.md#post-apiaccountthemes) | any key | Replace your own themes |
+| [`set_units`](#set_units) | [`POST /api/account/units`](api.md#post-apiaccountunits) | any key | Choose your units |
 | [`whoami`](#whoami) | [`GET /api/me`](api.md#get-apime) | any key | Who am I |
 
 ## admin_cancel_login_link
@@ -1224,7 +1225,7 @@ How many bytes your files use, and your quota (files.quota_bytes_per_user, alway
 
 ## place_search_options
 
-Every search provider, which of them you can use, and the provider and distance your searches start with.
+Every search provider, which of them you can use, the provider and distance your searches start with, and your units.
 
 |  |  |
 |---|---|
@@ -1318,7 +1319,7 @@ Looks up each landmark in the area with one search provider, then finds the spot
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `area` | string | no | at most 200 characters | Where to look: "Dayton, OH", an address, or "lat, lon". Leave it out when giving lat and lon. |
-| `distance` | integer or null | no | one of `50`, `100`, `200`, `300`, `500`, `2000` | The farthest apart any two landmarks may be, in meters. Left out, your saved one. |
+| `distance` | integer or null | no | 10 to 10000 | The farthest apart any two landmarks may be, in meters. Left out, your saved one. |
 | `landmarks` | array of string | yes |  | What you can see, each a name or a kind of place: "Walgreens", "coffee shop". |
 | `lat` | number or null | no | -90 to 90 | With lon: look within about 5 km of this point instead of in area. |
 | `lon` | number or null | no | -180 to 180 |  |
@@ -1338,7 +1339,7 @@ Saves the search provider and distance your searches start with.
 
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
-| `distance` | integer | yes | one of `50`, `100`, `200`, `300`, `500`, `2000` | In meters. |
+| `distance` | integer | yes | 10 to 10000 | In meters. |
 | `provider` | string | yes | one of `google`, `tomtom`, `mapbox`, `serpapi`, `osm`, `downloaded` |  |
 
 ## set_shortcuts
@@ -1415,6 +1416,22 @@ Replace your whole list of color themes (1 to 40) and pick the one you use. them
 | `themes[].overrides` | map of string | no |  | Worked-out colors replaced by name: text, accent, accentFg, accentText, second, secondFg, secondText, link, navLink, background, surface, nested, chrome, bar (the bar across the top), barText, info, infoBorder, border, rowOdd and rowEven (alternating table rows), and for each button variant V (Secondary, Success, Danger, Warning, Info, Light, Dark) btnV, btnVFg and btnVText. Leaving one out puts the readable color back. |
 | `themes[].second` | string | yes |  | Says where you are: active nav item, headings, info. |
 | `themes[].surface` | string | no |  | Cards. Left out: the mode's own. |
+
+## set_units
+
+Saves the units distances are shown to you in. The API itself always takes and gives meters.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/account/units`](api.md#post-apiaccountunits) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `units` | string | yes | one of `metric`, `standard` | metric is meters and kilometers; standard is feet and miles. |
 
 ## whoami
 

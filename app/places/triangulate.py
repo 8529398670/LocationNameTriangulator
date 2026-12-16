@@ -23,6 +23,9 @@ SAME_NAME_M = 40
 # Nearer still, one name inside the other is enough: "Walgreens" and
 # "Walgreens Pharmacy" at one counter.
 SAME_SPOT_M = 15
+# Spots this close are near copies of each other, unless reach is smaller: a
+# reach of miles would otherwise leave one spot for a whole town.
+NEAR_COPY_M = 2000
 
 
 @dataclass( frozen=True )
@@ -160,7 +163,7 @@ def find_spots( landmarks: list[ list[ Place ] ] , reach: float , limit: int = M
         wanted = { index for index , _ in spot.matches }
         lat , lon = spot.center
         # A near copy of a better spot: the same landmarks or fewer, close by.
-        if any( wanted <= { index for index , _ in other.matches } and meters( lat , lon , *other.center ) <= reach for other in kept ):
+        if any( wanted <= { index for index , _ in other.matches } and meters( lat , lon , *other.center ) <= min( reach , NEAR_COPY_M ) for other in kept ):
             continue
         kept.append( spot )
     return kept

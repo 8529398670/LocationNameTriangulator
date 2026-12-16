@@ -3,10 +3,13 @@
 //
 // The bars are the only state, and they live in the page: a deleted bar is
 // kept by its undo step, so it comes back with what was typed in it. The
-// provider and the distance are saved on the account.
+// provider, the distance and the units (a card on the Account screen) are saved
+// on the account. Distances are meters everywhere but on the screen.
 const Search = {
   defaultBars: 3,
   options: null,
+  // The last results, to write again when the units change.
+  reply: null,
   // Whether this account may save its choices: a viewer may search only.
   canSave: false,
 
@@ -23,6 +26,7 @@ const Search = {
     Dom.onSubmit( Dom.get( "search-form" ) , ( event ) => this.run( event ) );
     Dom.get( "search-provider" ).addEventListener( "change" , () => this.choose() );
     Dom.get( "search-distance" ).addEventListener( "change" , () => this.choose() );
+    Dom.get( "units" ).addEventListener( "change" , () => this.chooseUnits() );
     await this.load();
   },
 
@@ -31,9 +35,20 @@ const Search = {
     return Object.keys( values ).reduce( ( text , name ) => text.replace( "{" + name + "}" , () => String( values[ name ] ) ) , I18n.get( key ) );
   },
 
-  meters( count ) {
-    return count >= 1000 ? this.fill( "search.kilometers" , { count: ( count / 1000 ).toLocaleString( undefined , { maximumFractionDigits: 1 } ) } )
-      : this.fill( "search.meters" , { count: count } );
+  // Meters, as text in this person's units.
+  distance( meters ) {
+    const write = ( key , count , digits ) => this.fill( key , { count: count.toLocaleString( undefined , { maximumFractionDigits: digits } ) } );
+    if ( this.options && this.options.units === "standard" ) {
+      return meters >= 400 ? write( "search.miles" , meters / 1609.344 , 2 ) : write( "search.feet" , meters / 0.3048 , 0 );
+    }
+    return meters >= 1000 ? write( "search.kilometers" , meters / 1000 , 1 ) : write( "search.meters" , meters , 0 );
+  },
+
+  // A distance that was offered. It is a whole number of meters, so its feet
+  // are a foot or two off the round number it stands for.
+  limit( meters ) {
+    if ( this.options.units !== "standard" || meters >= 400 ) return this.distance( meters );
+    return this.distance( Math.round( meters / 3.048 ) * 3.048 );
   },
 
   // --- the bars ---------------------------------------------------------------
@@ -106,14 +121,31 @@ const Search = {
       option.disabled = !provider.usable;
       return option;
     } ) );
-    Dom.swap( Dom.get( "search-distance" ) , ...options.distances.map( ( count ) => Dom.el( "option" , { text: this.meters( count ) , attrs: { value: count } } ) ) );
-    this.show( options );
+    Dom.show( Dom.get( "units-card" ) , true );
+    this.showUnits();
     this.number();
+  },
+
+  // The units, and the distances offered in them.
+  showUnits() {
+    Dom.get( "units" ).value = this.options.units;
+    Dom.swap( Dom.get( "search-distance" ) , ...this.offered().map( ( meters ) => Dom.el( "option" , { text: this.limit( meters ) , attrs: { value: meters } } ) ) );
+    this.show( this.options );
+  },
+
+  offered() {
+    return this.options.distances[ this.options.units ];
+  },
+
+  // The offered distance closest to meters: the saved one may have been picked
+  // in the other units.
+  nearest( meters ) {
+    return this.offered().reduce( ( best , each ) => Math.abs( each - meters ) < Math.abs( best - meters ) ? each : best );
   },
 
   show( chosen ) {
     Dom.get( "search-provider" ).value = chosen.provider;
-    Dom.get( "search-distance" ).value = String( chosen.distance );
+    Dom.get( "search-distance" ).value = String( this.nearest( chosen.distance ) );
     const provider = this.options.providers.find( ( each ) => each.id === chosen.provider );
     Dom.text( Dom.get( "search-allowance" ) , provider ? provider.allowance : "" );
   },
@@ -130,6 +162,23 @@ const Search = {
       await Undo.run( { label: I18n.get( "undo.search_choice" ) , do: () => save( after ) , undo: () => save( before ) } );
     } catch ( error ) {
       this.show( before );
+      App.showError( error.message );
+    }
+  },
+
+  async chooseUnits() {
+    const before = this.options.units;
+    const after = Dom.get( "units" ).value;
+    const save = async ( units ) => {
+      if ( this.canSave ) await Api.post( "/api/account/units" , { units: units } );
+      this.options.units = units;
+      this.showUnits();
+      if ( this.reply ) this.write( this.reply );
+    };
+    try {
+      await Undo.run( { label: I18n.get( "undo.units" ) , do: () => save( after ) , undo: () => save( before ) } );
+    } catch ( error ) {
+      this.showUnits();
       App.showError( error.message );
     }
   },
@@ -185,12 +234,20 @@ const Search = {
   },
 
   failed( message ) {
+    this.reply = null;
     Dom.swap( Dom.get( "search-results" ) , Dom.el( "div" , { class: "alert alert-danger mb-0" , attrs: { role: "alert" } , text: message } ) );
     Dom.show( Dom.get( "search-results-card" ) , true );
     Dom.reveal( Dom.get( "search-results-card" ) );
   },
 
   results( reply ) {
+    this.reply = reply;
+    this.write( reply );
+    Dom.show( Dom.get( "search-results-card" ) , true );
+    Dom.reveal( Dom.get( "search-results-card" ) , "start" );
+  },
+
+  write( reply ) {
     const parts = [
       Dom.el( "p" , { class: "mb-1" , text: this.fill( "search.area_line" , { area: reply.area } ) } ),
       Dom.el( "p" , { class: "small text-body-secondary" , text: reply.landmarks.map( ( one ) => this.fill( "search.found" , { count: one.found , landmark: one.text } ) ).join( " · " ) } ),
@@ -203,22 +260,20 @@ const Search = {
     else parts.push( Dom.el( "ol" , { class: "list-group list-group-flush" , children: reply.spots.map( ( spot , index ) => this.spot( spot , index , reply ) ) } ) );
     parts.push( Dom.el( "p" , { class: "small text-body-secondary mt-3 mb-0" , text: this.fill( "search.credit" , { credit: reply.credit } ) } ) );
     Dom.swap( Dom.get( "search-results" ) , ...parts );
-    Dom.show( Dom.get( "search-results-card" ) , true );
-    Dom.reveal( Dom.get( "search-results-card" ) , "start" );
   },
 
   nothing( reply ) {
     const there = reply.landmarks.filter( ( one ) => one.found > 0 ).length;
     if ( there === 0 ) return I18n.get( "search.none_found" );
     if ( there === 1 ) return I18n.get( "search.one_found" );
-    return this.fill( "search.none_close" , { distance: this.meters( reply.distance ) } );
+    return this.fill( "search.none_close" , { distance: this.limit( reply.distance ) } );
   },
 
   spot( spot , index , reply ) {
     const total = reply.landmarks.length;
     if ( total === 1 ) return Dom.el( "li" , { class: "list-group-item bg-transparent px-0 py-3" , children: [ this.place( spot.places[ 0 ] , index + 1 ) ] } );
     const key = spot.missing.length === 0 ? "search.match_all" : "search.match_some";
-    const title = this.fill( key , { found: spot.places.length , total: total , distance: this.meters( spot.spread ) } );
+    const title = this.fill( key , { found: spot.places.length , total: total , distance: this.distance( spot.spread ) } );
     const children = [
       Dom.el( "h4" , { class: "h6 mb-2" , text: ( index + 1 ) + ". " + title } ),
       this.point( spot , spot.places.map( ( place ) => place.name ).join( " + " ) ),

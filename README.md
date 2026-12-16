@@ -24,7 +24,8 @@ docker/login.sh
 
 ## Search providers
 
-Each person picks one on the Search screen, and the choice is saved.
+Each person picks one on the Search screen, and the choice is saved. Metric or
+standard units are picked on the Account screen.
 
 | Provider | Key | Most places per landmark |
 |---|---|---|

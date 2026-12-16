@@ -360,6 +360,29 @@
         ],
         "type": "object"
       },
+      "DistanceChoices": {
+        "properties": {
+          "metric": {
+            "description": "Round numbers of meters and kilometers.",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "standard": {
+            "description": "Round numbers of feet and miles, to the nearest meter.",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "metric",
+          "standard"
+        ],
+        "type": "object"
+      },
       "Error": {
         "properties": {
           "code": {
@@ -2968,14 +2991,8 @@
                   },
                   "distance": {
                     "description": "In meters.",
-                    "enum": [
-                      50,
-                      100,
-                      200,
-                      300,
-                      500,
-                      2000
-                    ],
+                    "maximum": 10000,
+                    "minimum": 10,
                     "type": "integer"
                   },
                   "provider": {
@@ -3011,10 +3028,8 @@
                       "type": "integer"
                     },
                     "distances": {
-                      "items": {
-                        "type": "integer"
-                      },
-                      "type": "array"
+                      "$ref": "#/components/schemas/DistanceChoices",
+                      "description": "The distances the Search screen offers for each units, in meters."
                     },
                     "max_landmarks": {
                       "type": "integer"
@@ -3028,6 +3043,14 @@
                         "$ref": "#/components/schemas/SearchProvider"
                       },
                       "type": "array"
+                    },
+                    "units": {
+                      "description": "The units distances are shown to you in: meters and kilometers, or feet and miles.",
+                      "enum": [
+                        "metric",
+                        "standard"
+                      ],
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -3035,7 +3058,8 @@
                     "distances",
                     "max_landmarks",
                     "provider",
-                    "providers"
+                    "providers",
+                    "units"
                   ],
                   "type": "object"
                 }
@@ -4336,6 +4360,118 @@
         ]
       },
       "x-feature": "two_factor"
+    },
+    "/api/account/units": {
+      "post": {
+        "description": "Saves the units distances are shown to you in. The API itself always takes and gives meters.",
+        "operationId": "post_api_account_units",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "csrf_token": {
+                    "description": "From GET /api/me. Browser sessions only.",
+                    "type": "string"
+                  },
+                  "units": {
+                    "description": "metric is meters and kilometers; standard is feet and miles.",
+                    "enum": [
+                      "metric",
+                      "standard"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "units"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "distance": {
+                      "description": "How close together the landmarks must be, in meters.",
+                      "type": "integer"
+                    },
+                    "distances": {
+                      "$ref": "#/components/schemas/DistanceChoices",
+                      "description": "The distances the Search screen offers for each units, in meters."
+                    },
+                    "max_landmarks": {
+                      "type": "integer"
+                    },
+                    "provider": {
+                      "description": "The provider your searches use: your choice, or the first usable one.",
+                      "type": "string"
+                    },
+                    "providers": {
+                      "items": {
+                        "$ref": "#/components/schemas/SearchProvider"
+                      },
+                      "type": "array"
+                    },
+                    "units": {
+                      "description": "The units distances are shown to you in: meters and kilometers, or feet and miles.",
+                      "enum": [
+                        "metric",
+                        "standard"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "distance",
+                    "distances",
+                    "max_landmarks",
+                    "provider",
+                    "providers",
+                    "units"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose your units",
+        "tags": [
+          "Account"
+        ]
+      }
     },
     "/api/account/view-links": {
       "get": {
@@ -18213,7 +18349,7 @@
     },
     "/api/places/options": {
       "get": {
-        "description": "Every search provider, which of them you can use, and the provider and distance your searches start with.",
+        "description": "Every search provider, which of them you can use, the provider and distance your searches start with, and your units.",
         "operationId": "get_api_places_options",
         "responses": {
           "200": {
@@ -18226,10 +18362,8 @@
                       "type": "integer"
                     },
                     "distances": {
-                      "items": {
-                        "type": "integer"
-                      },
-                      "type": "array"
+                      "$ref": "#/components/schemas/DistanceChoices",
+                      "description": "The distances the Search screen offers for each units, in meters."
                     },
                     "max_landmarks": {
                       "type": "integer"
@@ -18243,6 +18377,14 @@
                         "$ref": "#/components/schemas/SearchProvider"
                       },
                       "type": "array"
+                    },
+                    "units": {
+                      "description": "The units distances are shown to you in: meters and kilometers, or feet and miles.",
+                      "enum": [
+                        "metric",
+                        "standard"
+                      ],
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -18250,7 +18392,8 @@
                     "distances",
                     "max_landmarks",
                     "provider",
-                    "providers"
+                    "providers",
+                    "units"
                   ],
                   "type": "object"
                 }
@@ -18303,14 +18446,8 @@
                   },
                   "distance": {
                     "description": "The farthest apart any two landmarks may be, in meters. Left out, your saved one.",
-                    "enum": [
-                      50,
-                      100,
-                      200,
-                      300,
-                      500,
-                      2000
-                    ],
+                    "maximum": 10000,
+                    "minimum": 10,
                     "type": [
                       "integer",
                       "null"

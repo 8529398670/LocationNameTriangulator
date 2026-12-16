@@ -22,7 +22,8 @@ from app.routes.helpers import Refused , get_config , get_store
 MAX_LANDMARKS = 8
 
 ProviderID = Literal[ "google" , "tomtom" , "mapbox" , "serpapi" , "osm" , "downloaded" ]
-Distance = Literal[ 50 , 100 , 200 , 300 , 500 , 2000 ]
+Distance = Annotated[ int , Meta( ge=place_search.MIN_DISTANCE , le=place_search.MAX_DISTANCE ) ]
+Units = Literal[ "metric" , "standard" ]
 
 # Landmarks are looked up side by side, so a search takes as long as its
 # slowest one.
@@ -37,10 +38,17 @@ class SearchProvider( Reply ):
     allowance: Annotated[ str , Meta( description="What it gives, and what a search spends." ) ]
 
 
+class DistanceChoices( Reply ):
+    api_name: ClassVar[ str ] = "DistanceChoices"
+    metric: Annotated[ list[ int ] , Meta( description="Round numbers of meters and kilometers." ) ]
+    standard: Annotated[ list[ int ] , Meta( description="Round numbers of feet and miles, to the nearest meter." ) ]
+
+
 class SearchOptions( Reply ):
     provider: Annotated[ str , Meta( description="The provider your searches use: your choice, or the first usable one." ) ]
     distance: Annotated[ int , Meta( description="How close together the landmarks must be, in meters." ) ]
-    distances: list[ int ]
+    units: Annotated[ Units , Meta( description="The units distances are shown to you in: meters and kilometers, or feet and miles." ) ]
+    distances: Annotated[ DistanceChoices , Meta( description="The distances the Search screen offers for each units, in meters." ) ]
     max_landmarks: int
     providers: list[ SearchProvider ]
 
@@ -53,16 +61,18 @@ def _provider( access: Access , chosen: str ) -> str:
 
 def _options( request: Request ) -> SearchOptions:
     access = access_for( request )
-    chosen , apart = place_search.get( get_store( request ) , actor_from( request ).user.id )
+    store , user_id = get_store( request ) , actor_from( request ).user.id
+    chosen , apart = place_search.get( store , user_id )
     return SearchOptions(
-        provider=_provider( access , chosen ) , distance=apart , distances=list( place_search.DISTANCES ) , max_landmarks=MAX_LANDMARKS ,
+        provider=_provider( access , chosen ) , distance=apart , units=place_search.get_units( store , user_id ) ,
+        distances=DistanceChoices( **{ units: list( offered ) for units , offered in place_search.DISTANCES.items() } ) , max_landmarks=MAX_LANDMARKS ,
         providers=[ SearchProvider( id=p.id , name=p.name , usable=access.usable( p.id ) , allowance=p.allowance ) for p in PROVIDERS.values() ] ,
     )
 
 
 @route(
     "GET /api/places/options" , summary="Search providers and your choice" , tag="Places" ,
-    description="Every search provider, which of them you can use, and the provider and distance your searches start with." ,
+    description="Every search provider, which of them you can use, the provider and distance your searches start with, and your units." ,
     mcp="place_search_options" , read_only=True ,
 )
 def search_options( request: Request , body: NoInput ) -> SearchOptions:
@@ -82,6 +92,21 @@ class SetPlaceSearch( RequestType ):
 def set_place_search( request: Request , body: SetPlaceSearch ) -> SearchOptions:
     if not place_search.save( get_store( request ) , actor_from( request ).user.id , body.provider , body.distance ):
         raise Refused.internal( "place search: the signed-in account has no record" )
+    return _options( request )
+
+
+class SetUnits( RequestType ):
+    units: Annotated[ Units , Meta( description="metric is meters and kilometers; standard is feet and miles." ) ]
+
+
+@route(
+    "POST /api/account/units" , summary="Choose your units" , tag="Account" ,
+    description="Saves the units distances are shown to you in. The API itself always takes and gives meters." ,
+    mcp="set_units" ,
+)
+def set_units( request: Request , body: SetUnits ) -> SearchOptions:
+    if not place_search.save_units( get_store( request ) , actor_from( request ).user.id , body.units ):
+        raise Refused.internal( "units: the signed-in account has no record" )
     return _options( request )
 
 

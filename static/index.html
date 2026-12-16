@@ -317,6 +317,18 @@
             </div>
           </section>
 
+          <!-- The units distances are shown in; see search.js. -->
+          <section class="card" id="units-card" hidden>
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="search.units_heading"></h3>
+              <label for="units" class="form-label" data-i18n="search.units_label"></label>
+              <select id="units" class="form-select">
+                <option value="metric" data-i18n="search.units_metric"></option>
+                <option value="standard" data-i18n="search.units_standard"></option>
+              </select>
+            </div>
+          </section>
+
           <!-- A login link for your own account, to sign in on another device.
                Any signed-in user may mint one; see Api.createMyLoginLink.
                A viewer may not, so the whole card is a write. The owner seat
