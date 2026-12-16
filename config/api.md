@@ -209,7 +209,9 @@ Saves the search provider and distance your searches start with.
 |---|---|---|---|---|
 | `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
 | `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
+| `max_distance` | integer | yes |  | The longest distance you may choose, in meters. |
 | `max_landmarks` | integer | yes |  |  |
+| `min_distance` | integer | yes |  | The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones. |
 | `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
 | `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
 | `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |
@@ -603,7 +605,9 @@ Saves the units distances are shown to you in. The API itself always takes and g
 |---|---|---|---|---|
 | `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
 | `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
+| `max_distance` | integer | yes |  | The longest distance you may choose, in meters. |
 | `max_landmarks` | integer | yes |  |  |
+| `min_distance` | integer | yes |  | The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones. |
 | `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
 | `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
 | `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |
@@ -5174,7 +5178,9 @@ Every search provider, which of them you can use, the provider and distance your
 |---|---|---|---|---|
 | `distance` | integer | yes |  | How close together the landmarks must be, in meters. |
 | `distances` | [`DistanceChoices`](#distancechoices) | yes |  | The distances the Search screen offers for each units, in meters. |
+| `max_distance` | integer | yes |  | The longest distance you may choose, in meters. |
 | `max_landmarks` | integer | yes |  |  |
+| `min_distance` | integer | yes |  | The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones. |
 | `provider` | string | yes |  | The provider your searches use: your choice, or the first usable one. |
 | `providers` | array of [`SearchProvider`](#searchprovider) | yes |  |  |
 | `units` | string | yes | one of `metric`, `standard` | The units distances are shown to you in: meters and kilometers, or feet and miles. |

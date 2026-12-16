@@ -34,9 +34,16 @@ class PlaceSearchTest( RoutesTestCase ):
             for distance in offered:
                 reply = self.client.post( "/api/account/place-search" , headers=headers , json={ "provider": "osm" , "distance": distance } )
                 self.assertEqual( ( reply.status_code , reply.json().get( "distance" ) ) , ( 200 , distance ) )
-        for distance in ( 0 , place_search.MAX_DISTANCE + 1 ):
+        for distance in ( place_search.MIN_DISTANCE - 1 , place_search.MAX_DISTANCE + 1 ):
             reply = self.client.post( "/api/account/place-search" , headers=headers , json={ "provider": "osm" , "distance": distance } )
             self.assertEqual( reply.status_code , 400 )
+
+    def test_a_custom_distance_can_be_saved( self ) -> None:
+        headers = self.auth( self.user_key )
+        options = self.client.get( "/api/places/options" , headers=headers ).json()
+        for distance in ( options[ "min_distance" ] , 137 , options[ "max_distance" ] ):
+            reply = self.client.post( "/api/account/place-search" , headers=headers , json={ "provider": "osm" , "distance": distance } )
+            self.assertEqual( ( reply.status_code , reply.json().get( "distance" ) ) , ( 200 , distance ) )
 
 
 class FarReachTest( unittest.TestCase ):

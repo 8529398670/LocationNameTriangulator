@@ -3031,7 +3031,15 @@
                       "$ref": "#/components/schemas/DistanceChoices",
                       "description": "The distances the Search screen offers for each units, in meters."
                     },
+                    "max_distance": {
+                      "description": "The longest distance you may choose, in meters.",
+                      "type": "integer"
+                    },
                     "max_landmarks": {
+                      "type": "integer"
+                    },
+                    "min_distance": {
+                      "description": "The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones.",
                       "type": "integer"
                     },
                     "provider": {
@@ -3056,7 +3064,9 @@
                   "required": [
                     "distance",
                     "distances",
+                    "max_distance",
                     "max_landmarks",
+                    "min_distance",
                     "provider",
                     "providers",
                     "units"
@@ -4407,7 +4417,15 @@
                       "$ref": "#/components/schemas/DistanceChoices",
                       "description": "The distances the Search screen offers for each units, in meters."
                     },
+                    "max_distance": {
+                      "description": "The longest distance you may choose, in meters.",
+                      "type": "integer"
+                    },
                     "max_landmarks": {
+                      "type": "integer"
+                    },
+                    "min_distance": {
+                      "description": "The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones.",
                       "type": "integer"
                     },
                     "provider": {
@@ -4432,7 +4450,9 @@
                   "required": [
                     "distance",
                     "distances",
+                    "max_distance",
                     "max_landmarks",
+                    "min_distance",
                     "provider",
                     "providers",
                     "units"
@@ -18365,7 +18385,15 @@
                       "$ref": "#/components/schemas/DistanceChoices",
                       "description": "The distances the Search screen offers for each units, in meters."
                     },
+                    "max_distance": {
+                      "description": "The longest distance you may choose, in meters.",
+                      "type": "integer"
+                    },
                     "max_landmarks": {
+                      "type": "integer"
+                    },
+                    "min_distance": {
+                      "description": "The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones.",
                       "type": "integer"
                     },
                     "provider": {
@@ -18390,7 +18418,9 @@
                   "required": [
                     "distance",
                     "distances",
+                    "max_distance",
                     "max_landmarks",
+                    "min_distance",
                     "provider",
                     "providers",
                     "units"

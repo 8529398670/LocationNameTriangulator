@@ -49,6 +49,8 @@ class SearchOptions( Reply ):
     distance: Annotated[ int , Meta( description="How close together the landmarks must be, in meters." ) ]
     units: Annotated[ Units , Meta( description="The units distances are shown to you in: meters and kilometers, or feet and miles." ) ]
     distances: Annotated[ DistanceChoices , Meta( description="The distances the Search screen offers for each units, in meters." ) ]
+    min_distance: Annotated[ int , Meta( description="The shortest distance you may choose, in meters. Any whole number from here to max_distance is allowed, not only the offered ones." ) ]
+    max_distance: Annotated[ int , Meta( description="The longest distance you may choose, in meters." ) ]
     max_landmarks: int
     providers: list[ SearchProvider ]
 
@@ -65,7 +67,8 @@ def _options( request: Request ) -> SearchOptions:
     chosen , apart = place_search.get( store , user_id )
     return SearchOptions(
         provider=_provider( access , chosen ) , distance=apart , units=place_search.get_units( store , user_id ) ,
-        distances=DistanceChoices( **{ units: list( offered ) for units , offered in place_search.DISTANCES.items() } ) , max_landmarks=MAX_LANDMARKS ,
+        distances=DistanceChoices( **{ units: list( offered ) for units , offered in place_search.DISTANCES.items() } ) ,
+        min_distance=place_search.MIN_DISTANCE , max_distance=place_search.MAX_DISTANCE , max_landmarks=MAX_LANDMARKS ,
         providers=[ SearchProvider( id=p.id , name=p.name , usable=access.usable( p.id ) , allowance=p.allowance ) for p in PROVIDERS.values() ] ,
     )
 

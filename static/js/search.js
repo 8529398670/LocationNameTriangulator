@@ -12,6 +12,12 @@ const Search = {
   reply: null,
   // Whether this account may save its choices: a viewer may search only.
   canSave: false,
+  // What a custom distance can be typed in: the language.yaml name and the
+  // meters in one.
+  customUnits: {
+    metric: [ [ "meters" , 1 ] , [ "kilometers" , 1000 ] ],
+    standard: [ [ "feet" , 0.3048 ] , [ "miles" , 1609.344 ] ],
+  },
 
   async init( me ) {
     // Someone looking through a view link may not spend the account's searches.
@@ -25,7 +31,9 @@ const Search = {
     Dom.onPress( Dom.get( "search-near" ) , () => this.near() );
     Dom.onSubmit( Dom.get( "search-form" ) , ( event ) => this.run( event ) );
     Dom.get( "search-provider" ).addEventListener( "change" , () => this.choose() );
-    Dom.get( "search-distance" ).addEventListener( "change" , () => this.choose() );
+    Dom.get( "search-distance" ).addEventListener( "change" , () => this.chooseDistance() );
+    Dom.get( "search-custom-value" ).addEventListener( "change" , () => this.chooseCustom() );
+    Dom.get( "search-custom-unit" ).addEventListener( "change" , () => this.chooseCustom() );
     Dom.get( "units" ).addEventListener( "change" , () => this.chooseUnits() );
     await this.load();
   },
@@ -44,11 +52,20 @@ const Search = {
     return meters >= 1000 ? write( "search.kilometers" , meters / 1000 , 1 ) : write( "search.meters" , meters , 0 );
   },
 
-  // A distance that was offered. It is a whole number of meters, so its feet
-  // are a foot or two off the round number it stands for.
+  // A distance that was chosen, as text.
   limit( meters ) {
-    if ( this.options.units !== "standard" || meters >= 400 ) return this.distance( meters );
-    return this.distance( Math.round( meters / 3.048 ) * 3.048 );
+    const { count , unit } = this.written( meters );
+    return this.fill( "search." + unit , { count: count.toLocaleString( undefined , { maximumFractionDigits: 3 } ) } );
+  },
+
+  // A chosen distance as the number and unit it stands for. It is kept as a
+  // whole number of meters, so its feet are up to two off: the roundest number
+  // of feet that makes the same meters is the one that was meant.
+  written( meters ) {
+    if ( this.options.units !== "standard" ) return meters >= 1000 ? { count: meters / 1000 , unit: "kilometers" } : { count: meters , unit: "meters" };
+    if ( meters >= 400 ) return { count: Math.round( meters / 16.09344 ) / 100 , unit: "miles" };
+    const rounded = [ 100 , 50 , 10 , 5 , 1 ].map( ( step ) => Math.round( meters / 0.3048 / step ) * step );
+    return { count: rounded.find( ( feet ) => Math.round( feet * 0.3048 ) === meters ) , unit: "feet" };
   },
 
   // --- the bars ---------------------------------------------------------------
@@ -129,12 +146,22 @@ const Search = {
   // The units, and the distances offered in them.
   showUnits() {
     Dom.get( "units" ).value = this.options.units;
-    Dom.swap( Dom.get( "search-distance" ) , ...this.offered().map( ( meters ) => Dom.el( "option" , { text: this.limit( meters ) , attrs: { value: meters } } ) ) );
+    Dom.swap( Dom.get( "search-distance" ) ,
+      ...this.offered().map( ( meters ) => Dom.el( "option" , { text: this.limit( meters ) , attrs: { value: meters } } ) ) ,
+      Dom.el( "option" , { text: I18n.get( "search.distance_custom" ) , attrs: { value: "custom" } } ) );
+    Dom.swap( Dom.get( "search-custom-unit" ) , ...this.customUnits[ this.options.units ].map( ( [ name ] ) => Dom.el( "option" , { text: I18n.get( "search.unit_" + name ) , attrs: { value: name } } ) ) );
+    // Whatever was typed was in the other units.
+    Dom.get( "search-custom-value" ).value = "";
     this.show( this.options );
   },
 
   offered() {
     return this.options.distances[ this.options.units ];
+  },
+
+  // Whether meters is none of the offered distances, in either units.
+  isCustom( meters ) {
+    return !Object.values( this.options.distances ).some( ( offered ) => offered.includes( meters ) );
   },
 
   // The offered distance closest to meters: the saved one may have been picked
@@ -145,14 +172,69 @@ const Search = {
 
   show( chosen ) {
     Dom.get( "search-provider" ).value = chosen.provider;
-    Dom.get( "search-distance" ).value = String( this.nearest( chosen.distance ) );
+    this.showDistance( chosen.distance );
     const provider = this.options.providers.find( ( each ) => each.id === chosen.provider );
     Dom.text( Dom.get( "search-allowance" ) , provider ? provider.allowance : "" );
   },
 
+  showDistance( meters ) {
+    // What is typed there already says it: leave it as it was typed, even if
+    // it is also one of the offered ones.
+    if ( Dom.get( "search-distance" ).value === "custom" && this.customMeters() === meters ) return;
+    const custom = this.isCustom( meters );
+    Dom.get( "search-distance" ).value = custom ? "custom" : String( this.nearest( meters ) );
+    Dom.show( Dom.get( "search-custom" ) , custom );
+    Dom.clearFieldError( Dom.get( "search-custom-value" ) );
+    if ( custom ) this.fillCustom( meters );
+  },
+
+  fillCustom( meters ) {
+    const { count , unit } = this.written( meters );
+    Dom.get( "search-custom-value" ).value = String( count );
+    Dom.get( "search-custom-unit" ).value = unit;
+  },
+
+  // The typed distance in whole meters, or null when it is not one that can be
+  // searched with.
+  customMeters() {
+    const unit = this.customUnits[ this.options.units ].find( ( [ name ] ) => name === Dom.get( "search-custom-unit" ).value );
+    const meters = Math.round( Number( Dom.get( "search-custom-value" ).value ) * unit[ 1 ] );
+    return meters >= this.options.min_distance && meters <= this.options.max_distance ? meters : null;
+  },
+
+  customProblem() {
+    Dom.fieldError( Dom.get( "search-custom-value" ) , this.fill( "search.custom_invalid" , { min: this.limit( this.options.min_distance ) , max: this.limit( this.options.max_distance ) } ) );
+  },
+
+  // Picking "Custom..." opens the box with the distance there was; nothing
+  // changes until another is typed.
+  chooseDistance() {
+    const custom = Dom.get( "search-distance" ).value === "custom";
+    Dom.show( Dom.get( "search-custom" ) , custom );
+    Dom.clearFieldError( Dom.get( "search-custom-value" ) );
+    if ( !custom ) return this.choose();
+    this.fillCustom( this.options.distance );
+    Dom.get( "search-custom-value" ).focus( { preventScroll: true } );
+    Dom.get( "search-custom-value" ).select();
+  },
+
+  chooseCustom() {
+    const meters = this.customMeters();
+    if ( meters === null ) return this.customProblem();
+    Dom.clearFieldError( Dom.get( "search-custom-value" ) );
+    if ( meters !== this.options.distance ) return this.choose();
+  },
+
+  // The distance on the screen: undefined until the choices have loaded, null
+  // when what is typed cannot be searched with.
+  pickedDistance() {
+    const value = Dom.get( "search-distance" ).value;
+    return value === "custom" ? this.customMeters() : Number( value ) || undefined;
+  },
+
   async choose() {
     const before = { provider: this.options.provider , distance: this.options.distance };
-    const after = { provider: Dom.get( "search-provider" ).value , distance: Number( Dom.get( "search-distance" ).value ) };
+    const after = { provider: Dom.get( "search-provider" ).value , distance: this.pickedDistance() || this.options.distance };
     const save = async ( chosen ) => {
       if ( this.canSave ) await Api.post( "/api/account/place-search" , chosen );
       Object.assign( this.options , chosen );
@@ -220,11 +302,17 @@ const Search = {
       inputs[ 0 ].focus();
       return;
     }
+    const distance = this.pickedDistance();
+    if ( distance === null ) {
+      this.customProblem();
+      Dom.get( "search-custom-value" ).focus();
+      return;
+    }
     try {
       const reply = await Api.post( "/api/places/search" , {
         area: area.value.trim() , landmarks: landmarks ,
         // Left out until the choices have loaded: the server then uses the saved ones.
-        provider: Dom.get( "search-provider" ).value || undefined , distance: Number( Dom.get( "search-distance" ).value ) || undefined ,
+        provider: Dom.get( "search-provider" ).value || undefined , distance: distance ,
       } );
       this.results( reply );
     } catch ( error ) {

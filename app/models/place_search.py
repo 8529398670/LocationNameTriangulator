@@ -11,7 +11,8 @@ from app.models.user_data import register_user_data_not_copied
 
 METRIC = "metric"
 STANDARD = "standard"
-# What the Search screen offers, in meters. The standard ones are 50, 100, 250,
+# What the Search screen offers, in meters; any other from MIN_DISTANCE to
+# MAX_DISTANCE can be typed there. The standard ones are 50, 100, 250,
 # 500, 750 and 1000 feet, then 1/4, 1/2, 3/4, 1, 2, 3 and 5 miles.
 DISTANCES = {
     METRIC: ( 25 , 50 , 100 , 150 , 200 , 300 , 500 , 750 , 1000 , 1500 , 2000 , 3000 , 5000 , 10000 ) ,
