@@ -49,6 +49,8 @@ downloads areas from [Overture Maps](https://overturemaps.org). Dayton is about
 - `static/js/spot_map.js`: the map on each result. The browser fetches its pictures from
   OpenStreetMap's tile server, which therefore sees the area being looked at
 - `config/language.yaml`: all the text
+- `misc/icon.svg`: the app icon. `static/icon.png` is made from it, and every icon the
+  app serves comes from that PNG
 - `config/api.md`, `config/mcp.md`: the API and the MCP tools, written by `scripts/api_docs.sh`
 
 Downloaded places are left out of backups, since they can be downloaded again.
