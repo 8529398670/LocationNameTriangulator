@@ -32,8 +32,9 @@ def search( text: str , area: Area , ask: Ask ) -> Found:
         for raw in rows:
             spot = raw.get( "location" ) or {}
             if "latitude" in spot and "longitude" in spot:
-                places.append( Place( str( raw.get( "id" , "" ) ) , str( ( raw.get( "displayName" ) or {} ).get( "text" , "" ) ) ,
-                                      str( raw.get( "formattedAddress" , "" ) ) , float( spot[ "latitude" ] ) , float( spot[ "longitude" ] ) ) )
+                place_id = str( raw.get( "id" , "" ) )
+                places.append( Place( place_id , str( ( raw.get( "displayName" ) or {} ).get( "text" , "" ) ) ,
+                                      str( raw.get( "formattedAddress" , "" ) ) , float( spot[ "latitude" ] ) , float( spot[ "longitude" ] ) , google_place_id=place_id ) )
         token = answer.get( "nextPageToken" )
         if not token:
             break

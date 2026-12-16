@@ -227,6 +227,8 @@ search:
   match_some: "{found} of {total} match, {distance} apart"
   missing: "Not found there: {landmarks}"
   copy_label: "Copy the coordinates of {name}"
+  map_label: "Map of {name}"
+  map_credit: "© OpenStreetMap contributors"
   google_maps: "Google Maps"
   apple_maps: "Apple Maps"
   credit: "Places from {credit}"

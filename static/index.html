@@ -252,49 +252,51 @@
       <section id="signed-in" hidden>
         <!-- Landmarks someone can see, and the spots where they are close
              together; see search.js. -->
-        <section class="view" data-view="search" data-path="/search" id="search-panel" hidden>
+        <section class="view view-full" data-view="search" data-path="/search" id="search-panel" hidden>
           <h2 class="view-title" data-i18n="search.heading"></h2>
           <p class="view-description" data-i18n="search.description"></p>
           <section class="card">
             <div class="card-body">
               <form id="search-form" class="row g-3" autocomplete="off" novalidate>
-                <div class="col-12">
-                  <label for="search-area" class="form-label" data-i18n="search.area_label"></label>
-                  <div class="input-group">
-                    <input id="search-area" type="text" class="form-control" maxlength="200" enterkeyhint="search" data-i18n-attr="placeholder:search.area_placeholder" />
-                    <button type="button" id="search-near" class="btn btn-outline-secondary"><i class="bi bi-crosshair" aria-hidden="true"></i> <span data-i18n="search.near_button"></span></button>
+                <div class="col-lg-6 d-grid gap-3 align-content-start">
+                  <div>
+                    <label for="search-area" class="form-label" data-i18n="search.area_label"></label>
+                    <div class="input-group">
+                      <input id="search-area" type="text" class="form-control" maxlength="200" enterkeyhint="search" data-i18n-attr="placeholder:search.area_placeholder" />
+                      <button type="button" id="search-near" class="btn btn-outline-secondary"><i class="bi bi-crosshair" aria-hidden="true"></i> <span data-i18n="search.near_button"></span></button>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="form-label" id="search-bars-label" data-i18n="search.landmarks_label"></div>
+                    <div id="search-bars" class="d-grid gap-2" role="group" aria-labelledby="search-bars-label"></div>
+                    <button type="button" id="search-add" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-i18n="search.add_button"></span></button>
                   </div>
                 </div>
-                <div class="col-12">
-                  <div class="form-label" id="search-bars-label" data-i18n="search.landmarks_label"></div>
-                  <div id="search-bars" class="d-grid gap-2" role="group" aria-labelledby="search-bars-label"></div>
-                  <button type="button" id="search-add" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-i18n="search.add_button"></span></button>
-                </div>
-                <div class="col-sm-5 col-lg-4">
-                  <label for="search-distance" class="form-label" data-i18n="search.distance_label"></label>
-                  <select id="search-distance" class="form-select"></select>
-                  <!-- Shown while "Custom..." is picked. -->
-                  <div id="search-custom" class="input-group mt-2" hidden>
-                    <input id="search-custom-value" type="number" class="form-control" min="0" step="any" inputmode="decimal" enterkeyhint="search" data-i18n-attr="aria-label:search.custom_label" />
-                    <select id="search-custom-unit" class="form-select flex-grow-0 w-auto" data-i18n-attr="aria-label:search.custom_unit_label"></select>
+                <div class="col-lg-6 d-grid gap-3 align-content-start">
+                  <div>
+                    <label for="search-distance" class="form-label" data-i18n="search.distance_label"></label>
+                    <select id="search-distance" class="form-select"></select>
+                    <!-- Shown while "Custom..." is picked. -->
+                    <div id="search-custom" class="input-group mt-2" hidden>
+                      <input id="search-custom-value" type="number" class="form-control" min="0" step="any" inputmode="decimal" enterkeyhint="search" data-i18n-attr="aria-label:search.custom_label" />
+                      <select id="search-custom-unit" class="form-select flex-grow-0 w-auto" data-i18n-attr="aria-label:search.custom_unit_label"></select>
+                    </div>
                   </div>
-                </div>
-                <div class="col-sm-7 col-lg-8">
-                  <label for="search-provider" class="form-label" data-i18n="search.provider_label"></label>
-                  <select id="search-provider" class="form-select" aria-describedby="search-allowance"></select>
-                  <div id="search-allowance" class="form-text"></div>
-                </div>
-                <div class="col-12">
-                  <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> <span data-i18n="search.search_button"></span></button>
+                  <div>
+                    <label for="search-provider" class="form-label" data-i18n="search.provider_label"></label>
+                    <select id="search-provider" class="form-select" aria-describedby="search-allowance"></select>
+                    <div id="search-allowance" class="form-text"></div>
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> <span data-i18n="search.search_button"></span></button>
+                  </div>
                 </div>
               </form>
             </div>
           </section>
-          <section class="card" id="search-results-card" hidden>
-            <div class="card-body">
-              <h3 class="card-title" data-i18n="search.results_heading"></h3>
-              <div id="search-results" aria-live="polite" data-no-track></div>
-            </div>
+          <section id="search-results-card" hidden>
+            <h3 class="h5" data-i18n="search.results_heading"></h3>
+            <div id="search-results" aria-live="polite" data-no-track></div>
           </section>
         </section>
 
@@ -1622,6 +1624,7 @@
   <script src="/js/fresh.js"></script>
   <script src="/js/changes.js"></script>
   <script src="/js/live.js"></script>
+  <script src="/js/spot_map.js"></script>
   <script src="/js/search.js"></script>
   <script src="/js/provider_keys.js"></script>
   <script src="/js/place_areas.js"></script>

@@ -900,3 +900,24 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 [data-viewing] [data-sign-in] {
   display: none !important;
 }
+
+/* The map on a search result (spot_map.js). Its tiles and pins are placed by
+   script, in pixels from the top left. */
+.spot-map { position: relative; height: 14rem; overflow: hidden; background: var(--bs-secondary-bg); }
+.spot-map-tile { position: absolute; width: 256px; height: 256px; max-width: none; }
+:root[data-bs-theme="dark"] .spot-map-tile { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
+.spot-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: #c62828;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.spot-map .spot-letter { position: absolute; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 50%); }
+.spot-map-credit { position: absolute; right: 0; bottom: 0; padding: 0 0.35rem; font-size: 0.7rem; background: var(--bs-body-bg); color: var(--bs-body-color); opacity: 0.85; }

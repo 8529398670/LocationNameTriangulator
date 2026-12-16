@@ -345,7 +345,7 @@ const Search = {
       parts.push( Dom.el( "div" , { class: "alert alert-warning" , text: this.fill( "search.limited" , { provider: reply.provider_name , landmarks: limited.join( ", " ) } ) } ) );
     }
     if ( reply.spots.length === 0 ) parts.push( Dom.el( "p" , { text: this.nothing( reply ) } ) );
-    else parts.push( Dom.el( "ol" , { class: "list-group list-group-flush" , children: reply.spots.map( ( spot , index ) => this.spot( spot , index , reply ) ) } ) );
+    else parts.push( Dom.el( "ol" , { class: "list-unstyled row row-cols-1 row-cols-xl-2 g-3 mb-0" , children: reply.spots.map( ( spot , index ) => this.spot( spot , index , reply ) ) } ) );
     parts.push( Dom.el( "p" , { class: "small text-body-secondary mt-3 mb-0" , text: this.fill( "search.credit" , { credit: reply.credit } ) } ) );
     Dom.swap( Dom.get( "search-results" ) , ...parts );
   },
@@ -357,27 +357,36 @@ const Search = {
     return this.fill( "search.none_close" , { distance: this.limit( reply.distance ) } );
   },
 
+  // One result: its map, then what is there.
   spot( spot , index , reply ) {
     const total = reply.landmarks.length;
-    if ( total === 1 ) return Dom.el( "li" , { class: "list-group-item bg-transparent px-0 py-3" , children: [ this.place( spot.places[ 0 ] , index + 1 ) ] } );
-    const key = spot.missing.length === 0 ? "search.match_all" : "search.match_some";
-    const title = this.fill( key , { found: spot.places.length , total: total , distance: this.distance( spot.spread ) } );
-    const children = [
-      Dom.el( "h4" , { class: "h6 mb-2" , text: ( index + 1 ) + ". " + title } ),
-      this.point( spot , spot.places.map( ( place ) => place.name ).join( " + " ) ),
-    ];
-    if ( spot.missing.length ) {
-      const names = spot.missing.map( ( each ) => reply.landmarks[ each ].text ).join( ", " );
-      children.push( Dom.el( "p" , { class: "small text-body-secondary mt-2 mb-0" , text: this.fill( "search.missing" , { landmarks: names } ) } ) );
+    const names = spot.places.map( ( place ) => place.name ).join( " + " );
+    const body = [];
+    if ( total === 1 ) {
+      body.push( this.place( spot.places[ 0 ] , ( index + 1 ) + ". " ) );
+    } else {
+      const key = spot.missing.length === 0 ? "search.match_all" : "search.match_some";
+      const title = this.fill( key , { found: spot.places.length , total: total , distance: this.distance( spot.spread ) } );
+      body.push( Dom.el( "h4" , { class: "h6 mb-2" , text: ( index + 1 ) + ". " + title } ) , this.point( spot , names , this.pointLinks( spot , names ) ) );
+      if ( spot.missing.length ) {
+        const missing = spot.missing.map( ( each ) => reply.landmarks[ each ].text ).join( ", " );
+        body.push( Dom.el( "p" , { class: "small text-body-secondary mt-2 mb-0" , text: this.fill( "search.missing" , { landmarks: missing } ) } ) );
+      }
+      body.push( Dom.el( "ul" , { class: "list-unstyled d-grid gap-3 border-top mt-3 mb-0 pt-3" , children: spot.places.map( ( place , at ) => Dom.el( "li" , { class: "d-flex gap-2" , children: [
+        Dom.el( "span" , { class: "spot-letter" , text: SpotMap.letter( at ) } ),
+        this.place( place , "" ),
+      ] } ) ) } ) );
     }
-    children.push( Dom.el( "ul" , { class: "list-unstyled d-grid gap-3 mt-3 mb-0 ps-3 border-start" , children: spot.places.map( ( place ) => Dom.el( "li" , { children: [ this.place( place ) ] } ) ) } ) );
-    return Dom.el( "li" , { class: "list-group-item bg-transparent px-0 py-3" , children: children } );
+    return Dom.el( "li" , { class: "col" , children: [ Dom.el( "div" , { class: "card h-100 overflow-hidden" , children: [
+      SpotMap.make( spot.places , this.fill( "search.map_label" , { name: names } ) ),
+      Dom.el( "div" , { class: "card-body" , children: body } ),
+    ] } ) ] } );
   },
 
-  place( place , number ) {
-    const children = [ Dom.el( "div" , { class: "fw-semibold" , text: ( number ? number + ". " : "" ) + place.name } ) ];
+  place( place , before ) {
+    const children = [ Dom.el( "div" , { class: "fw-semibold" , text: before + place.name } ) ];
     if ( place.address ) children.push( Dom.el( "div" , { class: "small text-body-secondary" , text: place.address } ) );
-    children.push( this.point( place , place.name ) );
+    children.push( this.point( place , place.name , this.placeLinks( place ) ) );
     return Dom.el( "div" , { children: children } );
   },
 
@@ -385,10 +394,35 @@ const Search = {
     return lat.toFixed( 6 ) + ", " + lon.toFixed( 6 );
   },
 
-  // The coordinates with their copy button, and the two map links.
-  point( at , name ) {
-    const coords = Dom.el( "code" , { class: "user-select-all" , text: this.coords( at.lat , at.lon ) } );
+  // Map addresses for a bare point, such as the middle of a spot.
+  pointLinks( at , name ) {
     const both = at.lat.toFixed( 6 ) + "," + at.lon.toFixed( 6 );
+    return {
+      google: "https://www.google.com/maps/search/?" + new URLSearchParams( { api: "1" , query: both } ),
+      apple: "https://maps.apple.com/place?" + new URLSearchParams( { coordinate: both , name: name } ),
+    };
+  },
+
+  // Map addresses that open the place itself: Google by its place id, else by
+  // name and street address; Apple, whose ids no provider gives, by name and
+  // street address. With neither, the point.
+  placeLinks( place ) {
+    const links = this.pointLinks( place , place.name );
+    // A number before the first comma: "1542 Wayne Ave, Dayton", not just "Dayton".
+    const street = /\d/.test( place.address.split( "," )[ 0 ] );
+    const query = place.address ? place.name + ", " + place.address : place.name;
+    if ( place.google_place_id ) {
+      links.google = "https://www.google.com/maps/search/?" + new URLSearchParams( { api: "1" , query: query , query_place_id: place.google_place_id } );
+    } else if ( street && place.name ) {
+      links.google = "https://www.google.com/maps/search/?" + new URLSearchParams( { api: "1" , query: query } );
+    }
+    if ( street ) links.apple += "&" + new URLSearchParams( { address: place.address } );
+    return links;
+  },
+
+  // The coordinates with their copy button, and the two map links.
+  point( at , name , links ) {
+    const coords = Dom.el( "code" , { class: "user-select-all" , text: this.coords( at.lat , at.lon ) } );
     return Dom.el( "div" , { class: "d-flex flex-wrap align-items-center gap-2 mt-1" , children: [
       coords,
       Dom.el( "button" , {
@@ -397,8 +431,8 @@ const Search = {
         children: [ Dom.el( "i" , { class: "bi bi-copy" , attrs: { "aria-hidden": "true" } } ) , Dom.el( "span" , { class: "ms-1" , text: I18n.get( "ui.copy" ) } ) ],
         on: { click: () => Dom.copy( coords ) },
       } ),
-      this.mapLink( "search.google_maps" , "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent( both ) , name ),
-      this.mapLink( "search.apple_maps" , "https://maps.apple.com/?ll=" + both + "&q=" + encodeURIComponent( name ) , name ),
+      this.mapLink( "search.google_maps" , links.google , name ),
+      this.mapLink( "search.apple_maps" , links.apple , name ),
     ] } );
   },
 

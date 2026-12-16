@@ -38,12 +38,15 @@ IPNetwork = Union[ ipaddress.IPv4Network , ipaddress.IPv6Network ]
 # tight, and it is why adding a <script src> pointing at some other origin
 # will visibly break -- the fix is to vendor the file, not to loosen the
 # policy.
+#
+# The one exception is the map pictures on the Search screen (spot_map.js),
+# which come from OpenStreetMap's tile server.
 CONTENT_SECURITY_POLICY = "; ".join(
     [
         "default-src 'self'" ,
         "script-src 'self'" ,
         "style-src 'self'" ,
-        "img-src 'self' data:" ,
+        "img-src 'self' data: https://tile.openstreetmap.org" ,
         "font-src 'self'" ,
         "connect-src 'self'" ,
         "object-src 'none'" ,

@@ -476,6 +476,10 @@
           "address": {
             "type": "string"
           },
+          "google_place_id": {
+            "description": "Google's id for the place, when the provider gives one; otherwise empty.",
+            "type": "string"
+          },
           "landmark": {
             "description": "Which landmark it is, counting from 0 in the order they were sent.",
             "type": "integer"
@@ -492,6 +496,7 @@
         },
         "required": [
           "address",
+          "google_place_id",
           "landmark",
           "lat",
           "lon",

@@ -133,6 +133,7 @@ class FoundPlace( Reply ):
     address: str
     lat: float
     lon: float
+    google_place_id: Annotated[ str , Meta( description="Google's id for the place, when the provider gives one; otherwise empty." ) ]
 
 
 class FoundSpot( Reply ):
@@ -181,7 +182,8 @@ def find_area( geocoder_url: str , text: str , timeout: float ) -> Area:
 
 
 def _row( landmark: int , place: Place ) -> FoundPlace:
-    return FoundPlace( landmark=landmark , name=place.name , address=place.address , lat=round( place.lat , 6 ) , lon=round( place.lon , 6 ) )
+    return FoundPlace( landmark=landmark , name=place.name , address=place.address , lat=round( place.lat , 6 ) , lon=round( place.lon , 6 ) ,
+                       google_place_id=place.google_place_id )
 
 
 @route(

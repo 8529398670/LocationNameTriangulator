@@ -46,6 +46,8 @@ downloads areas from [Overture Maps](https://overturemaps.org). Dayton is about
 
 - `app/places/`: the providers, the downloads, and `triangulate.py`, which finds the spots
 - `static/js/search.js`: the Search screen
+- `static/js/spot_map.js`: the map on each result. The browser fetches its pictures from
+  OpenStreetMap's tile server, which therefore sees the area being looked at
 - `config/language.yaml`: all the text
 - `config/api.md`, `config/mcp.md`: the API and the MCP tools, written by `scripts/api_docs.sh`
 

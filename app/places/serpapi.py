@@ -28,5 +28,6 @@ def search( text: str , area: Area , ask: Ask ) -> Found:
         spot = raw.get( "gps_coordinates" ) or {}
         if "latitude" in spot and "longitude" in spot:
             places.append( Place( str( raw.get( "place_id" ) or raw.get( "data_id" ) or "" ) , str( raw.get( "title" , "" ) ) ,
-                                  str( raw.get( "address" , "" ) ) , float( spot[ "latitude" ] ) , float( spot[ "longitude" ] ) ) )
+                                  str( raw.get( "address" , "" ) ) , float( spot[ "latitude" ] ) , float( spot[ "longitude" ] ) ,
+                                  google_place_id=str( raw.get( "place_id" ) or "" ) ) )
     return Found( places , limited=len( rows ) >= PAGE_SIZE )

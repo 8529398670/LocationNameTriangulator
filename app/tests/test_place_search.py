@@ -3,10 +3,11 @@ units, each kept on their own account."""
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
 from app.models import place_search
-from app.places import triangulate
-from app.places.base import METERS_PER_DEGREE , Place
+from app.places import google , serpapi , triangulate
+from app.places.base import METERS_PER_DEGREE , Area , Ask , Place
 from app.tests.route_support import RoutesTestCase
 
 
@@ -44,6 +45,22 @@ class PlaceSearchTest( RoutesTestCase ):
         for distance in ( options[ "min_distance" ] , 137 , options[ "max_distance" ] ):
             reply = self.client.post( "/api/account/place-search" , headers=headers , json={ "provider": "osm" , "distance": distance } )
             self.assertEqual( ( reply.status_code , reply.json().get( "distance" ) ) , ( 200 , distance ) )
+
+
+class GooglePlaceIdTest( unittest.TestCase ):
+    area = Area( 39.0 , -85.0 , 40.0 , -84.0 )
+
+    def test_google_gives_its_place_id( self ) -> None:
+        row = { "id": "ChIJabc" , "displayName": { "text": "Walgreens" } , "location": { "latitude": 39.7 , "longitude": -84.1 } }
+        with mock.patch.object( google , "request_json" , return_value={ "places": [ row ] } ):
+            self.assertEqual( google.search( "Walgreens" , self.area , Ask() ).places[ 0 ].google_place_id , "ChIJabc" )
+
+    def test_serpapi_gives_only_a_real_place_id( self ) -> None:
+        spot = { "latitude": 39.7 , "longitude": -84.1 }
+        rows = [ { "title": "A" , "place_id": "ChIJabc" , "gps_coordinates": spot } , { "title": "B" , "data_id": "0x1:0x2" , "gps_coordinates": spot } ]
+        with mock.patch.object( serpapi , "request_json" , return_value={ "local_results": rows } ):
+            places = serpapi.search( "x" , self.area , Ask() ).places
+        self.assertEqual( [ place.google_place_id for place in places ] , [ "ChIJabc" , "" ] )
 
 
 class FarReachTest( unittest.TestCase ):

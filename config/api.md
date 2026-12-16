@@ -5329,6 +5329,7 @@ The shapes the routes above refer to by name.
 | Field | Type | Required | Limits | Description |
 |---|---|---|---|---|
 | `address` | string | yes |  |  |
+| `google_place_id` | string | yes |  | Google's id for the place, when the provider gives one; otherwise empty. |
 | `landmark` | integer | yes |  | Which landmark it is, counting from 0 in the order they were sent. |
 | `lat` | number | yes |  |  |
 | `lon` | number | yes |  |  |

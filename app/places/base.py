@@ -58,6 +58,8 @@ class Place:
     address: str
     lat: float
     lon: float
+    # Google's own id for it, from the providers that give one.
+    google_place_id: str = ""
 
 
 @dataclass( frozen=True )
